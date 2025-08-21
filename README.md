@@ -65,3 +65,7 @@ The code is structured with:
 - **ES6 Classes**: Modern JavaScript with class-based architecture
 - **Async/Await**: Clean asynchronous code for audio operations
 - **Modular Design**: Easy to extend and maintain
+
+## Screenshots
+<img width="1920" height="1085" alt="image" src="https://github.com/user-attachments/assets/786915ec-5d1e-421b-a1aa-8cecd390e2f1" />
+
