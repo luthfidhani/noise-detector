@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Noise Detector</title>
+    <link rel="icon"
+        href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><text y='.9em' font-size='90'>🔊</text></svg>">
+    <script src="https://cdn.tailwindcss.com"></script>
+    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    colors: {
+                        'noise-green': '#10b981',
+                        'noise-yellow': '#f59e0b',
+                        'noise-red': '#ef4444'
+                    }
+                }
+            }
+        }
+    </script>
+    <script src="script.js"></script>
+</head>
+
+<body class="bg-gray-100 min-h-screen">
+    <div class="container mx-auto px-4 py-8" x-data="noiseDetector()">
+        <!-- Header -->
+        <div class="text-center mb-8">
+            <h1 class="text-4xl font-bold text-gray-800 mb-2">Noise Detector</h1>
+            <p class="text-gray-600">Monitor ambient noise levels in real-time</p>
+        </div>
+
+        <!-- Main Content -->
+        <div class="max-w-md mx-auto bg-white rounded-lg shadow-lg p-6">
+            <!-- Microphone Selection -->
+            <div class="mb-4">
+                <div class="flex items-center justify-between mb-2">
+                    <label class="block text-sm font-medium text-gray-700">Select Microphone:</label>
+                    <button @click="loadAvailableMicrophones()" :disabled="isMonitoring || isInitializing"
+                        class="text-xs px-2 py-1 bg-gray-200 text-gray-700 rounded hover:bg-gray-300 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                        title="Refresh microphone list">
+                        🔄 Refresh
+                    </button>
+                </div>
+                <select @change="onMicrophoneChange()" :disabled="isMonitoring || isInitializing"
+                    class="w-full px-3 py-2 border border-gray-300 rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-50 disabled:cursor-not-allowed"
+                    x-model="selectedMicrophoneId">
+                    <option value="">Loading microphones...</option>
+                    <template x-for="device in availableMicrophones" :key="device.deviceId">
+                        <option :value="device.deviceId"
+                            x-text="device.label || `Microphone ${device.deviceId.slice(0, 8)}...`"></option>
+                    </template>
+                </select>
+            </div>
+
+            <!-- Start Button -->
+            <div class="text-center mb-6">
+                <button @click="toggleMonitoring()" :disabled="isInitializing || !selectedMicrophoneId"
+                    class="px-6 py-3 bg-blue-600 text-white font-semibold rounded-lg hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+                    x-text="isMonitoring ? 'Stop Monitoring' : 'Start Monitoring'">
+                </button>
+            </div>
+
+            <!-- Noise Meter -->
+            <div class="mb-6">
+                <div class="flex justify-between items-center mb-2">
+                    <span class="text-sm font-medium text-gray-700">Noise Level</span>
+                    <span class="text-sm font-medium text-gray-700"
+                        x-text="'RMS: ' + (currentRMS * 100).toFixed(1) + '%'"></span>
+                </div>
+
+                <!-- Semicircular Gauge -->
+                <div class="relative flex flex-col items-center select-none">
+                    <svg viewBox="0 0 100 60" class="w-[300px] h-[180px]">
+                        <!-- Track -->
+                        <path d="M10,50 A40,40 0 0 1 90,50" stroke="#E5E7EB" stroke-width="10" fill="none" />
+                        <!-- Value Arc -->
+                        <path :d="gaugeArcPath()" :stroke="getNoiseColor()" stroke-width="10" stroke-linecap="round"
+                            fill="none" />
+                    </svg>
+                    <!-- Center Label -->
+                    <div class="absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 text-center">
+                        <div class="text-sm text-gray-500">dB</div>
+                        <div class="text-3xl font-bold text-gray-800" x-text="displayDb"></div>
+                    </div>
+                </div>
+
+                <!-- Noise Level Labels -->
+                <div class="flex justify-between text-xs text-gray-500 mt-1">
+                    <span>Low</span>
+                    <span>Medium</span>
+                    <span>High</span>
+                </div>
+            </div>
+
+            <!-- Status Display -->
+            <div class="text-center">
+                <div class="text-lg font-semibold mb-2" x-text="statusText"></div>
+                <div class="text-sm text-gray-600" x-text="statusDescription"></div>
+            </div>
+
+            <!-- Audio Context Status -->
+            <div class="mt-4 text-center">
+                <div class="text-xs text-gray-500" x-text="audioStatus"></div>
+                <div class="text-xs text-gray-500 mt-1" x-show="isMonitoring && selectedMicrophoneId">
+                    <span
+                        x-text="'Using: ' + (availableMicrophones.find(m => m.deviceId === selectedMicrophoneId)?.label || 'Selected microphone')"></span>
+                </div>
+            </div>
+        </div>
+
+        <!-- Instructions -->
+        <div class="max-w-md mx-auto mt-6 text-center">
+            <div class="bg-blue-50 border border-blue-200 rounded-lg p-4">
+                <h3 class="font-semibold text-blue-800 mb-2">How to use:</h3>
+                <ul class="text-sm text-blue-700 text-left space-y-1">
+                    <li>• Click "Start Monitoring" to begin</li>
+                    <li>• Allow microphone access when prompted</li>
+                    <li>• Speak or make noise to see the meter respond</li>
+                    <li>• Green = quiet, Yellow = moderate, Red = loud</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+
+
+</body>
+
+</html>
